@@ -1,15 +1,17 @@
 // src/components/OutputPanel.jsx
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
   Network, Box, CircleDot, Database, GitBranch, ListTree, Sparkles, Code2,
-  Copy, Check, Download, Brain,
+  Copy, Check, Download, Brain, Share2,
 } from 'lucide-react'
 import InteractiveGraph from './InteractiveGraph'
-import DiagramView      from './DiagramView'
 import ComponentsView   from './ComponentsView'
 import InsightsView     from './InsightsView'
-import MlInsightsView   from './MlInsightsView'
 import SourceView       from './SourceView'
+import { buildShareSnapshotUrl } from '../utils/shareSnapshot'
+
+const DiagramView    = lazy(() => import('./DiagramView'))
+const MlInsightsView = lazy(() => import('./MlInsightsView'))
 
 const TABS = [
   { id: 'graph',      label: 'Dependency Graph', Icon: Network },
@@ -31,8 +33,23 @@ export default function OutputPanel({
   themeMode = 'dark',
 }) {
   const [copyLabel, setCopyLabel] = useState(false)
+  const [shareState, setShareState] = useState('') // '' | 'copied' | 'error'
   const [focusNodeIds, setFocusNodeIds] = useState(null)
   const [diagramTheme, setDiagramTheme] = useState(() => localStorage.getItem('diagram_theme') || 'indigo')
+
+  function handleShare() {
+    try {
+      const url = buildShareSnapshotUrl(baseResult)
+      if (!url) return
+      navigator.clipboard.writeText(url).then(() => {
+        setShareState('copied')
+        setTimeout(() => setShareState(''), 2200)
+      })
+    } catch {
+      setShareState('error')
+      setTimeout(() => setShareState(''), 2600)
+    }
+  }
 
   const baseResult = results?.diagram || null
   const showContent = baseResult && baseResult.nodes?.length > 0 && !loading
@@ -116,18 +133,26 @@ export default function OutputPanel({
           })}
         </div>
 
-        {showContent && SVG_TABS.includes(activeTab) && (
+        {showContent && (
           <div style={{ display: 'flex', gap: 5, flexShrink: 0, paddingLeft: 6 }}>
-            <button onClick={handleCopy} className="tool-chip">
-              {copyLabel ? <Check size={12} /> : <Copy size={12} />}
-              <span>{copyLabel ? 'Copied' : 'SVG'}</span>
+            <button onClick={handleShare} className="tool-chip" title="Copy privacy-safe shareable graph link (no raw source code included)">
+              {shareState === 'copied' ? <Check size={12} /> : <Share2 size={12} />}
+              <span>{shareState === 'copied' ? 'Link Copied!' : shareState === 'error' ? 'Too Large' : 'Share'}</span>
             </button>
-            <button onClick={() => downloadSvg?.(activeTab, diagramTheme)} className="tool-chip">
-              <Download size={12} /> SVG
-            </button>
-            <button onClick={() => downloadPng?.(activeTab, diagramTheme)} className="tool-chip">
-              <Download size={12} /> PNG
-            </button>
+            {SVG_TABS.includes(activeTab) && (
+              <>
+                <button onClick={handleCopy} className="tool-chip">
+                  {copyLabel ? <Check size={12} /> : <Copy size={12} />}
+                  <span>{copyLabel ? 'Copied' : 'SVG'}</span>
+                </button>
+                <button onClick={() => downloadSvg?.(activeTab, diagramTheme)} className="tool-chip">
+                  <Download size={12} /> SVG
+                </button>
+                <button onClick={() => downloadPng?.(activeTab, diagramTheme)} className="tool-chip">
+                  <Download size={12} /> PNG
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -191,21 +216,25 @@ export default function OutputPanel({
             )}
 
             {SVG_TABS.includes(activeTab) && (
-              <DiagramView
-                result={baseResult}
-                mode={activeTab}
-                onOpenFile={onOpenFile}
-                themeName={diagramTheme}
-                onThemeChange={handleThemeChange}
-              />
+              <Suspense fallback={<LoadingSkeleton />}>
+                <DiagramView
+                  result={baseResult}
+                  mode={activeTab}
+                  onOpenFile={onOpenFile}
+                  themeName={diagramTheme}
+                  onThemeChange={handleThemeChange}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'ml' && (
-              <MlInsightsView
-                result={baseResult}
-                onFocusNodes={handleFocusNodes}
-                onOpenFile={onOpenFile}
-              />
+              <Suspense fallback={<LoadingSkeleton />}>
+                <MlInsightsView
+                  result={baseResult}
+                  onFocusNodes={handleFocusNodes}
+                  onOpenFile={onOpenFile}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'components' && (

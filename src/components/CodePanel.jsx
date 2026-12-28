@@ -4,9 +4,10 @@ import { useState, useRef } from 'react'
 import Editor from '@monaco-editor/react'
 import {
   Upload, FilePlus, Trash2, Pencil, Check, X, Code2, ClipboardPaste,
-  Sparkles, FileText, AlertCircle, CheckCircle2, FolderOpen,
+  Sparkles, FileText, AlertCircle, CheckCircle2, FolderOpen, Github,
 } from 'lucide-react'
 import { extractFilesFromUpload, smartSplitCode } from '../utils/fileExtractor'
+import { fetchGitHubRepo } from '../utils/githubImporter'
 import { SAMPLE_PROJECTS } from '../utils/sampleProjects'
 
 function getMonacoLanguage(filename) {
@@ -28,8 +29,11 @@ export default function CodePanel({
   updateFileContent, addFile, deleteFile, renameFile,
   onGenerate, loading, themeMode,
 }) {
-  const [inputMode, setInputMode] = useState('editor') // 'editor' | 'paste'
+  const [inputMode, setInputMode] = useState('editor') // 'editor' | 'paste' | 'github'
   const [pasteText, setPasteText] = useState('')
+  const [ghUrl, setGhUrl] = useState('')
+  const [ghProgress, setGhProgress] = useState('')
+  const [ghLoading, setGhLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [uploadStatus, setUploadStatus] = useState(null) // { ok, text, warnings }
   const [dragOver, setDragOver] = useState(false)
@@ -82,6 +86,31 @@ export default function CodePanel({
       warnings: [],
     })
     setTimeout(() => onGenerate(split), 80)
+  }
+
+  async function handleGitHubImport(e) {
+    e?.preventDefault()
+    if (!ghUrl.trim() || ghLoading) return
+    setGhLoading(true)
+    setUploadStatus(null)
+    setGhProgress('Connecting to GitHub API…')
+    try {
+      const { files: imported, meta } = await fetchGitHubRepo(ghUrl, setGhProgress)
+      loadFilesList(imported)
+      setInputMode('editor')
+      const extra = meta.skippedCount > 0 ? [`Imported top ${meta.importedCount} of ${meta.totalTreeFiles} code files for fast analysis.`] : []
+      setUploadStatus({
+        ok: true,
+        text: `Imported ${meta.owner}/${meta.repo} (${meta.branch}) — ${imported.length} files`,
+        warnings: extra,
+      })
+      setTimeout(() => onGenerate(imported), 100)
+    } catch (err) {
+      setUploadStatus({ ok: false, text: err.message || 'GitHub import failed.', warnings: [] })
+    } finally {
+      setGhLoading(false)
+      setGhProgress('')
+    }
   }
 
   function handleLoadSample(sample) {
@@ -148,7 +177,13 @@ export default function CodePanel({
               onClick={() => setInputMode('paste')}
               className={`seg-btn ${inputMode === 'paste' ? 'seg-btn-active' : ''}`}
             >
-              <ClipboardPaste size={12} /> Quick Paste
+              <ClipboardPaste size={12} /> Paste
+            </button>
+            <button
+              onClick={() => setInputMode('github')}
+              className={`seg-btn ${inputMode === 'github' ? 'seg-btn-active' : ''}`}
+            >
+              <Github size={12} /> GitHub
             </button>
           </div>
 
@@ -273,8 +308,66 @@ export default function CodePanel({
         </div>
       )}
 
-      {/* Main Editor OR Quick Paste Body */}
-      {inputMode === 'paste' ? (
+      {/* Main Editor OR Quick Paste OR GitHub Import Body */}
+      {inputMode === 'github' ? (
+        <form onSubmit={handleGitHubImport} style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '12px 14px', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Github size={18} style={{ color: 'var(--accent-blue)' }} />
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                Import Public GitHub Repository
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                Paste any public repo URL, <code>owner/repo</code>, or subfolder link (<code>/tree/main/src</code>)
+              </div>
+            </div>
+          </div>
+
+          <input
+            className="input-field"
+            value={ghUrl}
+            onChange={e => setGhUrl(e.target.value)}
+            placeholder="https://github.com/ivaibhavi17/code_to_architecture"
+            style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 12 }}
+          />
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Try:</span>
+            {[
+              'ivaibhavi17/code_to_architecture',
+              'expressjs/express',
+              'pallets/flask/tree/main/src/flask',
+            ].map(repo => (
+              <button
+                key={repo}
+                type="button"
+                className="sample-pill"
+                onClick={() => setGhUrl(`https://github.com/${repo}`)}
+              >
+                {repo.split('/')[1]}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            disabled={!ghUrl.trim() || ghLoading}
+            className="btn-primary"
+            style={{ width: '100%', justifyContent: 'center' }}
+          >
+            {ghLoading ? (
+              <span style={{ width: 13, height: 13, border: '2px solid rgba(255,255,255,0.35)', borderTopColor: '#fff', borderRadius: '50%', animation: 'spin 0.7s linear infinite', display: 'inline-block' }} />
+            ) : (
+              <Github size={14} />
+            )}
+            <span>{ghLoading ? (ghProgress || 'Importing…') : 'Fetch Repo & Generate Graph'}</span>
+          </button>
+
+          <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            Uses GitHub’s public REST API (up to 36 prioritized source files, skipping <code>node_modules</code>, tests, and assets). Private repos can be uploaded as a <strong>.zip</strong> above.
+          </p>
+        </form>
+      ) : inputMode === 'paste' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '6px 12px 10px', gap: 8 }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.45 }}>
             Paste any single code file, or multiple files separated with <code style={{ color: 'var(--accent-blue)' }}>// --- File: src/App.jsx ---</code>, <code style={{ color: 'var(--accent-blue)' }}>=== file.py ===</code>, or Markdown code blocks.

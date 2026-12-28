@@ -1,7 +1,8 @@
 // src/components/InsightsView.jsx
 // Architectural insights + Interview Walkthrough talking points
-import { CheckCircle2, Layers, Lightbulb, AlertTriangle, Mic, ArrowRight, Copy, Check } from 'lucide-react'
-import { useState } from 'react'
+import { CheckCircle2, Layers, Lightbulb, AlertTriangle, Mic, ArrowRight, Copy, Check, ShieldCheck, XCircle, Download } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { evaluateFitnessRules, generateTechSpecMarkdown } from '../utils/fitnessRules'
 
 const CATEGORY_STYLES = {
   strength:   { icon: CheckCircle2, color: '#34d399', label: 'Strengths',   bg: 'rgba(52,211,153,0.08)' },
@@ -14,6 +15,19 @@ export default function InsightsView({ result, onFocusNodes }) {
   const [copiedScript, setCopiedScript] = useState(false)
   const insights = result?.insights || []
   const walkthrough = result?.walkthrough || []
+  const fitness = useMemo(() => evaluateFitnessRules(result), [result])
+
+  function downloadTechSpec() {
+    const md = generateTechSpecMarkdown(result, fitness)
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${(result?.title || 'architecture').toLowerCase().replace(/\s+/g, '-')}-spec.md`
+    document.body.appendChild(a)
+    a.click()
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove() }, 100)
+  }
 
   const grouped = insights.reduce((acc, ins) => {
     const cat = ins.category || 'pattern'
@@ -96,6 +110,54 @@ export default function InsightsView({ result, onFocusNodes }) {
                 )}
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Architecture Fitness Rules Scorecard */}
+      {fitness.rules.length > 0 && (
+        <div className="ml-card">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ShieldCheck size={16} style={{ color: fitness.failed > 0 ? '#ef4444' : fitness.warned > 0 ? '#fbbf24' : '#34d399' }} />
+              <div>
+                <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Architecture Fitness Scorecard — {fitness.score}/100
+                </h3>
+                <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)' }}>
+                  {fitness.passed} passed · {fitness.warned} warning · {fitness.failed} failed (CI-ready rules)
+                </p>
+              </div>
+            </div>
+            <button onClick={downloadTechSpec} className="tool-chip">
+              <Download size={12} /> Download Spec (.md)
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8 }}>
+            {fitness.rules.map(rule => {
+              const color = rule.status === 'pass' ? '#34d399' : rule.status === 'warn' ? '#fbbf24' : '#ef4444'
+              const StatusIcon = rule.status === 'pass' ? CheckCircle2 : rule.status === 'warn' ? AlertTriangle : XCircle
+              return (
+                <div key={rule.id} style={{
+                  padding: '10px 12px', borderRadius: 9,
+                  background: 'var(--bg-primary)', border: `1px solid ${color}38`,
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <StatusIcon size={13} style={{ color, flexShrink: 0 }} />
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{rule.name}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{rule.summary}</div>
+                  {rule.violations.length > 0 && (
+                    <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      {rule.violations.slice(0, 3).map((v, i) => (
+                        <code key={i} style={{ fontSize: 10, color, wordBreak: 'break-word' }}>• {v}</code>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
       )}

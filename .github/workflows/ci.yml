@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run unit tests (Analyzer, ML Engine, Fitness Rules)
+        run: npm test
+
+      - name: Build production Vite bundle
+        run: npm run build
+
+      - name: Verify backend syntax
+        run: |
+          node --check server/config.js
+          node --check server/db.js
+          node --check server/server.js
+          node --check server/routes/auth.js
+          node --check server/routes/llm.js
