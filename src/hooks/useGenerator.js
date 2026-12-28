@@ -26,10 +26,37 @@ export function useGenerator() {
     }
   })
 
+  // Reload history if signed-in user changes
   useEffect(() => {
     try {
-      localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 8)))
-    } catch { /* ignore quota errors */ }
+      const saved = localStorage.getItem(historyKey)
+      setHistory(saved ? JSON.parse(saved) : [])
+    } catch {
+      setHistory([])
+    }
+  }, [historyKey])
+
+  // Persist history safely without crashing on localStorage 5MB quota
+  useEffect(() => {
+    try {
+      const compact = history.slice(0, 6).map(item => ({
+        timestamp: item.timestamp,
+        code: (item.code || '').length > 100_000 ? '' : item.code,
+        results: item.results?.diagram
+          ? {
+              diagram: {
+                ...item.results.diagram,
+                nodes: (item.results.diagram.nodes || []).map(({ content, ...rest }) => rest),
+              },
+            }
+          : item.results,
+      }))
+      localStorage.setItem(historyKey, JSON.stringify(compact))
+    } catch {
+      try {
+        localStorage.removeItem(historyKey)
+      } catch { /* ignore */ }
+    }
   }, [history, historyKey])
 
   const resultsRef = useRef(null)
@@ -102,13 +129,14 @@ export function useGenerator() {
 
   const openFileByPath = useCallback((targetPath) => {
     if (!targetPath) return
-    const clean = targetPath.replace(/^<<|>>$/g, '').trim()
+    // Handle single-file call-graph paths like "main.js › checkout"
+    const baseTarget = targetPath.split('›')[0].replace(/^<<|>>$/g, '').trim()
     setFiles(prev => {
       const idx = prev.findIndex(f =>
-        f.name === clean ||
-        f.name.split('/').pop() === clean ||
-        f.name.toLowerCase().endsWith(clean.toLowerCase()) ||
-        clean.toLowerCase().startsWith(f.name.toLowerCase())
+        f.name === baseTarget ||
+        f.name.split('/').pop() === baseTarget ||
+        f.name.toLowerCase().endsWith(baseTarget.toLowerCase()) ||
+        baseTarget.toLowerCase().startsWith(f.name.toLowerCase())
       )
       if (idx >= 0) setActiveFileIndex(idx)
       return prev

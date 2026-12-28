@@ -1,10 +1,11 @@
 // src/pages/Settings.jsx
 import { useState, useEffect } from 'react'
-import { Server, Sparkles, User, LogIn, LogOut, Check, RefreshCw, ShieldCheck } from 'lucide-react'
+import { Server, Sparkles, User, LogIn, LogOut, Check, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { getLlmProvider, isAiEnrichEnabled, checkBackendHealth } from '../utils/llmApi'
 import { getAuthSecuritySummary } from '../utils/authService'
 
-export default function Settings({ session, isLoggedIn, onLogout, onOpenLogin }) {
+export default function Settings({ session, isLoggedIn, onLogout, onDeleteAccount, onOpenLogin }) {
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [provider, setProvider] = useState('anthropic')
   const [aiEnabled, setAiEnabled] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -88,6 +89,33 @@ export default function Settings({ session, isLoggedIn, onLogout, onOpenLogin })
         <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '12px 0 0', lineHeight: 1.5 }}>
           {security.detail}
         </p>
+
+        {isLoggedIn && session?.mode !== 'demo' && onDeleteAccount && (
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+            <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+              {confirmDelete ? 'Delete this account and all saved session data?' : 'Danger Zone'}
+            </span>
+            {confirmDelete ? (
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button onClick={() => setConfirmDelete(false)} className="btn-ghost" style={{ padding: '5px 10px' }}>Cancel</button>
+                <button
+                  onClick={onDeleteAccount}
+                  style={{
+                    padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(239,68,68,0.5)',
+                    background: 'rgba(239,68,68,0.18)', color: '#fca5a5', cursor: 'pointer', fontSize: 12, fontWeight: 700,
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                  }}
+                >
+                  <Trash2 size={12} /> Confirm Delete
+                </button>
+              </div>
+            ) : (
+              <button onClick={() => setConfirmDelete(true)} className="tool-chip" style={{ color: '#fca5a5', borderColor: 'rgba(239,68,68,0.35)' }}>
+                <Trash2 size={11} /> Delete Account
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Backend Server Status */}

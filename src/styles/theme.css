@@ -295,6 +295,58 @@ body.light-mode .tool-chip-active {
   }
 }
 
+/* Responsive Node Inspector Drawer */
+.graph-inspector-drawer {
+  width: 280px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@media (max-width: 768px) {
+  .graph-inspector-drawer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: min(300px, 92%);
+    z-index: 30;
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Responsive CodePanel Split */
+.codepanel-split {
+  display: flex;
+  flex: 1;
+  min-height: 360px;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+}
+.codepanel-sidebar {
+  width: 178px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+@media (max-width: 640px) {
+  .codepanel-split {
+    flex-direction: column;
+  }
+  .codepanel-sidebar {
+    width: 100%;
+    max-height: 150px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
 /* SVG fit helper */
 .svg-fit svg {
   width: 100%;

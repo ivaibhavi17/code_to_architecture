@@ -79,6 +79,7 @@ export default function Workspace({ themeMode, initialSampleId, onSampleConsumed
             downloadPng={downloadPng}
             onOpenFile={openFileByPath}
             onLoadSample={handleLoadDefaultSample}
+            themeMode={themeMode}
           />
         </div>
       </div>

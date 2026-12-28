@@ -9,6 +9,9 @@ const llmRoutes = require('./routes/llm');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust reverse proxy headers (Render/Nginx/Cloudflare) for accurate req.ip rate limiting
+app.set('trust proxy', 1);
+
 // Security headers (production hardened)
 app.disable('x-powered-by');
 app.use((req, res, next) => {

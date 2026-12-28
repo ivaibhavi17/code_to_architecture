@@ -38,6 +38,7 @@ export default function CodePanel({
   const [editingIdx, setEditingIdx] = useState(-1)
   const [editName, setEditName] = useState('')
   const fileRef = useRef()
+  const folderRef = useRef()
 
   async function processUpload(fileList) {
     if (!fileList || fileList.length === 0) return
@@ -203,6 +204,15 @@ export default function CodePanel({
           style={{ display: 'none' }}
           onChange={e => { processUpload(e.target.files); e.target.value = '' }}
         />
+        <input
+          ref={folderRef}
+          type="file"
+          webkitdirectory=""
+          directory=""
+          multiple
+          style={{ display: 'none' }}
+          onChange={e => { processUpload(e.target.files); e.target.value = '' }}
+        />
         <div style={{
           width: 34, height: 34, borderRadius: 9, flexShrink: 0,
           background: 'rgba(59,130,246,0.14)', color: 'var(--accent-blue)',
@@ -214,8 +224,8 @@ export default function CodePanel({
           <div style={{ fontSize: 12, fontWeight: 600, color: uploading ? 'var(--accent-blue)' : 'var(--text-primary)' }}>
             {uploading ? 'Extracting code & building graph…' : 'Drop ZIP, PDF, DOCX, DOC or code files'}
           </div>
-          <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
-            {['.ZIP', '.PDF', '.DOCX', '.DOC', '.JS/TS', '.PY', '.JAVA', '.SQL'].map(tag => (
+          <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+            {['.ZIP', '.PDF', '.DOCX', '.DOC', '.JS/TS', '.PY', '.JAVA', '.GO', '.RS'].map(tag => (
               <span key={tag} style={{
                 fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 4,
                 background: 'var(--bg-primary)', color: 'var(--text-muted)', border: '1px solid var(--border)',
@@ -225,6 +235,15 @@ export default function CodePanel({
             ))}
           </div>
         </div>
+        <button
+          type="button"
+          onClick={e => { e.stopPropagation(); folderRef.current?.click() }}
+          className="tool-chip"
+          title="Upload an entire local project folder"
+          style={{ flexShrink: 0 }}
+        >
+          <FolderOpen size={12} /> Folder
+        </button>
       </div>
 
       {/* Upload Status Toast */}
@@ -263,7 +282,8 @@ export default function CodePanel({
           <textarea
             value={pasteText}
             onChange={e => setPasteText(e.target.value)}
-            placeholder={`Paste your code here...\n\nExample:\n// --- File: src/App.jsx ---\nimport Header from './Header';\n...\n\n// --- File: src/Header.jsx ---\nexport default function Header() { ... }`}
+            onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && pasteText.trim()) handlePasteGenerate() }}
+            placeholder={`Paste your code here... (Ctrl+Enter to generate)\n\nExample:\n// --- File: src/App.jsx ---\nimport Header from './Header';\n...\n\n// --- File: src/Header.jsx ---\nexport default function Header() { ... }`}
             style={{
               flex: 1,
               width: '100%',
@@ -290,16 +310,9 @@ export default function CodePanel({
           </button>
         </div>
       ) : (
-        <div style={{ display: 'flex', flex: 1, minHeight: 360, overflow: 'hidden', borderTop: '1px solid var(--border)', marginTop: 4 }}>
+        <div className="codepanel-split">
           {/* File Sidebar */}
-          <div style={{
-            width: 178,
-            borderRight: '1px solid var(--border)',
-            background: 'var(--bg-secondary)',
-            display: 'flex',
-            flexDirection: 'column',
-            flexShrink: 0,
-          }}>
+          <div className="codepanel-sidebar">
             <div style={{
               padding: '8px 10px',
               borderBottom: '1px solid var(--border)',

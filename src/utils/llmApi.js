@@ -110,9 +110,14 @@ Files:\n${summary}\nConnections:\n${edgeSummary}`
 
 export async function checkBackendHealth() {
   try {
-    const res = await fetch('/api/health', { signal: AbortSignal.timeout(2500) })
-    if (!res.ok) return { online: false }
+    const res = await fetch('/api/health', {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(2500),
+    })
+    const ct = res.headers.get('content-type') || ''
+    if (!res.ok || !ct.includes('application/json')) return { online: false }
     const data = await res.json()
+    if (data?.status !== 'ok') return { online: false }
     return { online: true, message: data.message }
   } catch {
     return { online: false }

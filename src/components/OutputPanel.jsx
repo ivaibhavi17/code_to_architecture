@@ -28,6 +28,7 @@ const SVG_TABS = ['class', 'usecase', 'er', 'activity']
 export default function OutputPanel({
   results, loading, error, activeTab, setActiveTab,
   copySvg, downloadSvg, downloadPng, onOpenFile, onLoadSample,
+  themeMode = 'dark',
 }) {
   const [copyLabel, setCopyLabel] = useState(false)
   const [focusNodeIds, setFocusNodeIds] = useState(null)
@@ -184,6 +185,7 @@ export default function OutputPanel({
                   analysis={baseResult}
                   onOpenFile={onOpenFile}
                   focusNodeIds={focusNodeIds}
+                  themeMode={themeMode}
                 />
               </div>
             )}

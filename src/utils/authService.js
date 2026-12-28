@@ -123,11 +123,28 @@ async function getOrCreateSigningKey() {
   return key
 }
 
-export async function isBackendAvailable() {
+let backendCache = { checkedAt: 0, online: false }
+
+export async function isBackendAvailable(force = false) {
+  if (!force && Date.now() - backendCache.checkedAt < 10_000) {
+    return backendCache.online
+  }
   try {
-    const res = await fetch('/api/health', { signal: AbortSignal.timeout(1800) })
-    return res.ok
+    const res = await fetch('/api/health', {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(1800),
+    })
+    const ct = res.headers.get('content-type') || ''
+    if (!res.ok || !ct.includes('application/json')) {
+      backendCache = { checkedAt: Date.now(), online: false }
+      return false
+    }
+    const data = await res.json()
+    const ok = Boolean(data && data.status === 'ok')
+    backendCache = { checkedAt: Date.now(), online: ok }
+    return ok
   } catch {
+    backendCache = { checkedAt: Date.now(), online: false }
     return false
   }
 }
@@ -328,19 +345,38 @@ export async function loginDemoAccount() {
   })
 }
 
+export async function deleteAccount(session) {
+  if (!session) return
+  if (session.mode === 'backend-jwt' && session.token) {
+    try {
+      await fetch('/api/auth/account', {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${session.token}` },
+      })
+    } catch { /* fall through to clear local session */ }
+  } else if (session.mode === 'local-pbkdf2') {
+    const users = getLocalUsers().filter(
+      u => u.username.toLowerCase() !== session.username.toLowerCase()
+    )
+    saveLocalUsers(users)
+    clearAttempts(session.username)
+  }
+  logoutSession()
+}
+
 export function getAuthSecuritySummary(session) {
   if (!session) return { label: 'Signed Out', detail: 'Sign in to access saved workspaces & AI Lab', color: '#94a3b8' }
   if (session.mode === 'backend-jwt') {
     return {
       label: 'JWT + bcrypt (Server)',
-      detail: 'Authenticated via Express backend with salted bcrypt hashes and signed JWT.',
+      detail: 'Authenticated via Express backend with salted bcrypt hashes (12 rounds) and signed JWT.',
       color: '#10b981',
     }
   }
   if (session.mode === 'local-pbkdf2') {
     return {
-      label: 'PBKDF2-SHA256 (100k)',
-      detail: 'Salted Web Crypto hash + HMAC-SHA256 signed expiring token + brute-force lockout.',
+      label: 'PBKDF2-SHA256 (Static Mode)',
+      detail: 'Client-side salted Web Crypto hash (100k rounds) with expiring token for static hosting (no backend connected).',
       color: '#38bdf8',
     }
   }

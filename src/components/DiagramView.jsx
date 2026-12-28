@@ -3,6 +3,7 @@
 import { useRef, useState, useEffect } from 'react'
 import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react'
 import { generateDiagramSvg } from '../utils/codeAnalyzer'
+import { sanitizeSvg } from '../utils/sanitizeSvg'
 
 export default function DiagramView({ result, mode = 'class', onOpenFile, themeName, onThemeChange }) {
   const containerRef = useRef(null)
@@ -11,9 +12,10 @@ export default function DiagramView({ result, mode = 'class', onOpenFile, themeN
   const [dragging, setDragging] = useState(false)
   const dragStart = useRef(null)
 
-  const svg = result?.nodes?.length
+  const rawSvg = result?.nodes?.length
     ? generateDiagramSvg(result, mode, themeName)
     : (result?.svg || '')
+  const svg = sanitizeSvg(rawSvg)
 
   useEffect(() => {
     setZoom(1)

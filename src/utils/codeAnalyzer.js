@@ -228,9 +228,24 @@ function extractSymbols(content, ext) {
 }
 
 /**
+ * Strip single-line and multi-line comments so commented-out imports never create fake graph edges.
+ */
+function stripComments(source = '', ext = '') {
+  if (ext === 'py' || ext === 'rb' || ext === 'sh' || ext === 'yml' || ext === 'yaml') {
+    return source
+      .replace(/("""[\s\S]*?"""|'''[\s\S]*?''')/g, '')
+      .replace(/^\s*#.*$/gm, '')
+  }
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+}
+
+/**
  * Extract raw import/require/include/API dependencies from a file's source code.
  */
-function extractImports(content, ext) {
+function extractImports(rawContent, ext) {
+  const content = stripComments(rawContent, ext)
   const localImports = [] // { spec, symbols, kind }
   const externalImports = []
   const apiCalls = []
@@ -243,6 +258,8 @@ function extractImports(content, ext) {
     } else if (ext === 'py' && /^(app|src|core|routes|services|models|utils|config)\b/.test(clean)) {
       localImports.push({ spec: clean, symbols, kind })
     } else if (['h', 'hpp', 'c', 'cpp'].includes(ext) && kind === 'include-local') {
+      localImports.push({ spec: clean, symbols, kind })
+    } else if (kind === 'java-local' || kind === 'rust-local' || kind === 'php-local' || kind === 'go-local') {
       localImports.push({ spec: clean, symbols, kind })
     } else {
       const pkg = clean.startsWith('@') ? clean.split('/').slice(0, 2).join('/') : clean.split('/')[0].split('.')[0]
@@ -307,6 +324,62 @@ function extractImports(content, ext) {
   while ((m = cppInc.exec(content)) !== null) {
     addSpec(m[1], '', 'include-local')
   }
+  // Java / Kotlin imports: import com.app.services.UserService;
+  if (ext === 'java' || ext === 'kt' || ext === 'kts') {
+    const javaImp = /^\s*import\s+(?:static\s+)?([\w.]+)(?:\.\*)?;?\s*$/gm
+    while ((m = javaImp.exec(content)) !== null) {
+      const fq = m[1]
+      const cls = fq.split('.').pop()
+      if (/^(java|javax|kotlin|org\.springframework|lombok)\./.test(fq)) {
+        addSpec(fq.split('.').slice(0, 2).join('.'), cls, 'import')
+      } else {
+        addSpec(fq.replace(/\./g, '/'), cls, 'java-local')
+      }
+    }
+  }
+  // Go imports: import "pkg/sub" or import ( "pkg1" "pkg2" )
+  if (ext === 'go') {
+    const goSingle = /^\s*import\s+(?:\w+\s+)?"([^"]+)"/gm
+    while ((m = goSingle.exec(content)) !== null) {
+      const spec = m[1]
+      addSpec(spec, spec.split('/').pop(), spec.includes('/') ? 'go-local' : 'import')
+    }
+    const goBlock = /import\s*\(([\s\S]*?)\)/g
+    while ((m = goBlock.exec(content)) !== null) {
+      const strRe = /"([^"]+)"/g
+      let sm
+      while ((sm = strRe.exec(m[1])) !== null) {
+        const spec = sm[1]
+        addSpec(spec, spec.split('/').pop(), spec.includes('/') ? 'go-local' : 'import')
+      }
+    }
+  }
+  // Rust use crate::foo::bar; or mod foo;
+  if (ext === 'rs') {
+    const rsUse = /^\s*use\s+(crate|super|self)::([\w:]+)/gm
+    while ((m = rsUse.exec(content)) !== null) {
+      const modPath = m[2].replace(/::/g, '/')
+      addSpec(modPath, m[2].split('::').pop(), 'rust-local')
+    }
+    const rsMod = /^\s*(?:pub\s+)?mod\s+(\w+)\s*;/gm
+    while ((m = rsMod.exec(content)) !== null) {
+      addSpec(m[1], m[1], 'rust-local')
+    }
+  }
+  // PHP require / include
+  if (ext === 'php') {
+    const phpReq = /(?:require|include)(?:_once)?\s*\(?\s*['"]([^'"]+)['"]/g
+    while ((m = phpReq.exec(content)) !== null) {
+      addSpec(m[1], m[1].split('/').pop(), 'php-local')
+    }
+  }
+  // Ruby require_relative
+  if (ext === 'rb') {
+    const rbReq = /^\s*require_relative\s+['"]([^'"]+)['"]/gm
+    while ((m = rbReq.exec(content)) !== null) {
+      addSpec(m[1].startsWith('.') ? m[1] : `./${m[1]}`, m[1], 'import')
+    }
+  }
   // HTTP API calls
   const fetchRegex = /(?:fetch|axios\.(?:get|post|put|patch|delete))\(\s*['"`](\/api\/[^'"`?]+)['"`]/gi
   while ((m = fetchRegex.exec(content)) !== null) {
@@ -321,7 +394,7 @@ function extractImports(content, ext) {
  */
 function resolveLocalPath(sourcePath, spec, allPaths, isPython = false) {
   const pathSet = new Set(allPaths)
-  const exts = ['', '.js', '.jsx', '.ts', '.tsx', '.mjs', '.py', '.json', '.css', '.scss', '.html', '.java', '.go', '.h', '.hpp']
+  const exts = ['', '.js', '.jsx', '.ts', '.tsx', '.mjs', '.py', '.json', '.css', '.scss', '.html', '.java', '.kt', '.go', '.rs', '.php', '.rb', '.h', '.hpp']
 
   const candidates = []
 
@@ -351,13 +424,29 @@ function resolveLocalPath(sourcePath, spec, allPaths, isPython = false) {
     if (pathSet.has(c)) return c
   }
 
-  // Suffix / fuzzy fallback (e.g. client/src/components/Header -> Header.jsx)
+  // Suffix / fuzzy fallback (e.g. client/src/components/Header -> Header.jsx, db.php -> db.php, app/handler -> handler/handler.go)
   const normSpec = spec.replace(/^\.\//, '').replace(/\.\.\//g, '').replace(/\./g, '/').toLowerCase()
+  const rawSpec = spec.replace(/^\.\//, '').replace(/\.\.\//g, '').toLowerCase()
+  const lastSeg = rawSpec.split('/').pop()
   for (const p of allPaths) {
     if (p === sourcePath) continue
+    const pLower = p.toLowerCase()
     const pNoExt = p.replace(/\.[^/.]+$/, '').toLowerCase()
-    if (pNoExt === normSpec || pNoExt.endsWith(`/${normSpec}`) || p.toLowerCase().endsWith(`/${normSpec}`)) {
+    if (
+      pLower === rawSpec ||
+      pLower.endsWith(`/${rawSpec}`) ||
+      pNoExt === normSpec ||
+      pNoExt.endsWith(`/${normSpec}`) ||
+      pLower.endsWith(`/${normSpec}`)
+    ) {
       return p
+    }
+    // Go package directory import: import "module/handler" -> handler/*.go
+    if (pLower.endsWith('.go') && lastSeg) {
+      const folderLower = pLower.split('/').slice(0, -1).join('/')
+      if (folderLower === lastSeg || folderLower.endsWith(`/${lastSeg}`)) {
+        return p
+      }
     }
   }
 

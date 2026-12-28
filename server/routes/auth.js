@@ -1,16 +1,10 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
 const db = require('../db');
+const { JWT_SECRET } = require('../config');
 
 const router = express.Router();
-
-// Use env secret, or generate an ephemeral CSPRNG secret for dev/testing safety
-const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
-if (!process.env.JWT_SECRET) {
-  console.warn('[SECURITY] JWT_SECRET not set in server/.env — using temporary runtime secret.');
-}
 
 function signToken(user) {
   return jwt.sign(
@@ -89,6 +83,20 @@ router.get('/me', (req, res) => {
   jwt.verify(token, JWT_SECRET, (err, payload) => {
     if (err) return res.status(403).json({ error: 'Invalid or expired token.' });
     res.json({ id: payload.id, username: payload.username, email: payload.email || '' });
+  });
+});
+
+router.delete('/account', (req, res) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Missing token.' });
+
+  jwt.verify(token, JWT_SECRET, (err, payload) => {
+    if (err) return res.status(403).json({ error: 'Invalid or expired token.' });
+    db.run('DELETE FROM users WHERE id = ?', [payload.id], function (dbErr) {
+      if (dbErr) return res.status(500).json({ error: 'Could not delete account.' });
+      res.json({ deleted: true });
+    });
   });
 });
 

@@ -230,8 +230,11 @@ export default function InteractiveGraph({
   analysis,
   onOpenFile,
   focusNodeIds = null,
+  themeMode = 'dark',
 }) {
   const graphWrapRef = useRef(null)
+  const customPositionsRef = useRef(new Map())
+  const isLight = themeMode === 'light'
   const [direction, setDirection] = useState('LR')
   const [showExternal, setShowExternal] = useState(false)
   const [showLabels, setShowLabels] = useState(true)
@@ -243,11 +246,28 @@ export default function InteractiveGraph({
   const [rfInstance, setRfInstance] = useState(null)
   const [exporting, setExporting] = useState(false)
 
-  // Reset selected node when analysis changes
+  // Reset selected node & custom dragged positions when codebase or layout changes
   useEffect(() => {
     setSelectedId(null)
     setHiddenLayers(new Set())
+    customPositionsRef.current.clear()
   }, [analysis?.title, analysis?.nodes?.length])
+
+  useEffect(() => {
+    customPositionsRef.current.clear()
+  }, [direction, showExternal])
+
+  // Escape key exits fullscreen or closes node inspector drawer
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        if (fullscreen) setFullscreen(false)
+        else if (selectedId) setSelectedId(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [fullscreen, selectedId])
 
   // Sync external focus request (e.g. from Walkthrough step click)
   useEffect(() => {
@@ -355,8 +375,18 @@ export default function InteractiveGraph({
           type: 'smoothstep',
           animated: animateEdges && (isActive || e.type === 'async'),
           label: showLabels && isActive ? (e.label || '') : '',
-          labelStyle: { fill: '#cbd5e1', fontSize: 10, fontFamily: 'JetBrains Mono, monospace', fontWeight: 500 },
-          labelBgStyle: { fill: '#0f172a', fillOpacity: 0.9, rx: 4, ry: 4 },
+          labelStyle: {
+            fill: isLight ? '#0f172a' : '#cbd5e1',
+            fontSize: 10,
+            fontFamily: 'JetBrains Mono, monospace',
+            fontWeight: 500,
+          },
+          labelBgStyle: {
+            fill: isLight ? '#ffffff' : '#0f172a',
+            fillOpacity: 0.92,
+            rx: 4,
+            ry: 4,
+          },
           labelBgPadding: [5, 3],
           style: {
             stroke: baseColor,
@@ -373,8 +403,11 @@ export default function InteractiveGraph({
         }
       })
 
-    // Optional external packages
+    // Optional external packages — compute active packages for selected node cleanly
     if (showExternal) {
+      const selectedExtSet = new Set(
+        (visibleFileNodes.find(n => n.id === selectedId)?.externalImports || [])
+      )
       const pkgMap = new Map()
       visibleFileNodes.forEach(n => {
         ;(n.externalImports || []).slice(0, 4).forEach(pkg => {
@@ -387,7 +420,7 @@ export default function InteractiveGraph({
               data: {
                 name: pkg,
                 direction,
-                dimmed: selectedId ? !n.externalImports.includes(pkg) && n.id !== selectedId : false,
+                dimmed: Boolean(selectedId && !selectedExtSet.has(pkg)),
               },
               position: { x: 0, y: 0 },
             })
@@ -408,12 +441,24 @@ export default function InteractiveGraph({
       })
     }
 
-    const positioned = getLayoutedElements(rawNodes, rawEdges, direction)
+    const positioned = getLayoutedElements(rawNodes, rawEdges, direction).map(node => {
+      const savedPos = customPositionsRef.current.get(node.id)
+      return savedPos ? { ...node, position: savedPos } : node
+    })
     return { layoutNodes: positioned, layoutEdges: rawEdges }
-  }, [analysis, direction, showExternal, showLabels, animateEdges, search, selectedId, hiddenLayers, neighborhood, cycleNodeSet])
+  }, [analysis, direction, showExternal, showLabels, animateEdges, search, selectedId, hiddenLayers, neighborhood, cycleNodeSet, isLight])
 
   const [nodes, setNodes, onNodesChange] = useNodesState(layoutNodes)
   const [edges, setEdges, onEdgesChange] = useEdgesState(layoutEdges)
+
+  const handleNodesChange = useCallback((changes) => {
+    changes.forEach(ch => {
+      if (ch.type === 'position' && ch.position && ch.id) {
+        customPositionsRef.current.set(ch.id, ch.position)
+      }
+    })
+    onNodesChange(changes)
+  }, [onNodesChange])
 
   useEffect(() => {
     setNodes(layoutNodes)
@@ -448,7 +493,7 @@ export default function InteractiveGraph({
     setExporting(true)
     try {
       const dataUrl = await toPng(graphWrapRef.current, {
-        backgroundColor: '#090d16',
+        backgroundColor: isLight ? '#f8fafc' : '#090d16',
         pixelRatio: 2,
       })
       const a = document.createElement('a')
@@ -636,7 +681,7 @@ export default function InteractiveGraph({
           <ReactFlow
             nodes={nodes}
             edges={edges}
-            onNodesChange={onNodesChange}
+            onNodesChange={handleNodesChange}
             onEdgesChange={onEdgesChange}
             onNodeClick={onNodeClick}
             onPaneClick={onPaneClick}
@@ -655,7 +700,7 @@ export default function InteractiveGraph({
                 if (n.type === 'externalNode') return '#fb7185'
                 return (LAYER_META[n.data?.layer] || LAYER_META.other).color
               }}
-              maskColor="rgba(7,11,20,0.68)"
+              maskColor={isLight ? 'rgba(241,245,249,0.72)' : 'rgba(7,11,20,0.68)'}
               style={{ borderRadius: 8, overflow: 'hidden' }}
             />
           </ReactFlow>
@@ -671,11 +716,11 @@ export default function InteractiveGraph({
               gap: 12,
               padding: '6px 11px',
               borderRadius: 8,
-              background: 'rgba(15,23,42,0.86)',
+              background: isLight ? 'rgba(255,255,255,0.92)' : 'rgba(15,23,42,0.86)',
               backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.08)',
+              border: `1px solid ${isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.08)'}`,
               fontSize: 10,
-              color: '#cbd5e1',
+              color: isLight ? '#334155' : '#cbd5e1',
               pointerEvents: 'none',
             }}
           >
@@ -686,20 +731,9 @@ export default function InteractiveGraph({
           </div>
         </div>
 
-        {/* Node Inspector Drawer */}
+        {/* Node Inspector Drawer (responsive overlay on mobile) */}
         {selectedNode && (
-          <div
-            style={{
-              width: 280,
-              flexShrink: 0,
-              borderRadius: 12,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-secondary)',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-            }}
-          >
+          <div className="graph-inspector-drawer">
             <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: (LAYER_META[selectedNode.layer] || LAYER_META.other).color }}>
