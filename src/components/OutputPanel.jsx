@@ -35,7 +35,7 @@ export default function OutputPanel({
   const [copyLabel, setCopyLabel] = useState(false)
   const [shareState, setShareState] = useState('') // '' | 'copied' | 'error'
   const [focusNodeIds, setFocusNodeIds] = useState(null)
-  const [diagramTheme, setDiagramTheme] = useState(() => localStorage.getItem('diagram_theme') || 'indigo')
+  const [diagramTheme, setDiagramTheme] = useState(() => localStorage.getItem('diagram_theme_v2') || 'coastal')
 
   function handleShare() {
     try {
@@ -57,7 +57,7 @@ export default function OutputPanel({
 
   function handleThemeChange(t) {
     setDiagramTheme(t)
-    localStorage.setItem('diagram_theme', t)
+    localStorage.setItem('diagram_theme_v2', t)
   }
 
   function handleCopy() {
@@ -268,12 +268,13 @@ function EmptyState({ onLoadSample }) {
       color: 'var(--text-muted)',
     }}>
       <div style={{
-        width: 68, height: 68, borderRadius: 20, marginBottom: 18,
-        background: 'linear-gradient(135deg, rgba(59,130,246,0.16), rgba(139,92,246,0.16))',
-        border: '1px solid rgba(99,102,241,0.3)',
+        width: 64, height: 64, borderRadius: 14, marginBottom: 18,
+        background: '#0C2340',
+        border: '1.5px solid #0C2340',
+        boxShadow: '3px 3px 0 #EC6E3A',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
-        <Network size={30} style={{ color: '#818cf8' }} />
+        <Network size={28} style={{ color: '#8CE8F2' }} />
       </div>
       <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
         Your interactive architecture graph will appear here

@@ -52,9 +52,10 @@ export default function Settings({ session, isLoggedIn, onLogout, onDeleteAccoun
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, flexWrap: 'wrap' }}>
           <div style={{
             width: 46, height: 46, borderRadius: '50%',
-            background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
+            background: '#0C2340',
+            border: '2px solid #EC6E3A',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontWeight: 800, fontSize: 18, color: '#fff', flexShrink: 0,
+            fontWeight: 800, fontSize: 18, color: '#FFFFFF', flexShrink: 0,
           }}>
             {username.slice(0, 1).toUpperCase()}
           </div>

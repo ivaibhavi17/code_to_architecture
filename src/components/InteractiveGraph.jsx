@@ -359,14 +359,14 @@ export default function InteractiveGraph({
         const isUp = selectedId && e.to === selectedId
         const isDown = selectedId && e.from === selectedId
         const baseColor = isUp
-          ? '#fbbf24'
+          ? '#EC6E3A'
           : isDown
-            ? '#38bdf8'
+            ? '#2B7D94'
             : e.type === 'async'
-              ? '#c084fc'
+              ? '#EC6E3A'
               : e.type === 'reads'
-                ? '#2dd4bf'
-                : '#60a5fa'
+                ? '#1D8A70'
+                : '#4BA3BA'
 
         return {
           id: e.id,
@@ -725,9 +725,9 @@ export default function InteractiveGraph({
             }}
           >
             <span>Click a file to trace connections</span>
-            <span style={{ color: '#fbbf24' }}>● Imported by</span>
-            <span style={{ color: '#38bdf8' }}>● Depends on</span>
-            <span style={{ color: '#c084fc' }}>┄ Async/HTTP</span>
+            <span style={{ color: '#EC6E3A' }}>● Imported by</span>
+            <span style={{ color: '#4BA3BA' }}>● Depends on</span>
+            <span style={{ color: '#2B7D94' }}>┄ Async/HTTP</span>
           </div>
         </div>
 

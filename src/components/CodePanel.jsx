@@ -464,8 +464,8 @@ export default function CodePanel({
                         borderRadius: 7,
                         cursor: 'pointer',
                         marginBottom: 2,
-                        background: isActive ? 'rgba(59,130,246,0.16)' : 'transparent',
-                        borderLeft: isActive ? '2.5px solid var(--accent-blue)' : '2.5px solid transparent',
+                        background: isActive ? 'rgba(75,163,186,0.18)' : 'transparent',
+                        borderLeft: isActive ? '3px solid #EC6E3A' : '3px solid transparent',
                       }}
                     >
                       <FileText size={12} style={{ color: isActive ? 'var(--accent-blue)' : 'var(--text-muted)', flexShrink: 0 }} />

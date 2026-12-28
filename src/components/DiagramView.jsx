@@ -105,6 +105,7 @@ export default function DiagramView({ result, mode = 'class', onOpenFile, themeN
             className="input-field"
             style={{ width: 'auto', padding: '4px 10px', fontSize: 11 }}
           >
+            <option value="coastal">Coastal Navy &amp; Coral</option>
             <option value="indigo">Deep Indigo</option>
             <option value="cyberpunk">Cyberpunk Neon</option>
             <option value="emerald">Emerald Mint</option>
@@ -125,7 +126,7 @@ export default function DiagramView({ result, mode = 'class', onOpenFile, themeN
         onClick={handleSvgClick}
         style={{
           border: '1px solid var(--border)',
-          background: themeName === 'light' ? '#f8fafc' : '#0a0e1a',
+          background: (themeName === 'light' || themeName === 'coastal') ? '#EBF8FB' : '#0a0e1a',
           borderRadius: 12,
           overflow: 'hidden',
           cursor: dragging ? 'grabbing' : 'grab',

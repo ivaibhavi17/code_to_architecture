@@ -213,7 +213,7 @@ export function useGenerator() {
     canvas.width = w * scale
     canvas.height = h * scale
     const ctx = canvas.getContext('2d')
-    ctx.fillStyle = themeName === 'light' ? '#f8fafc' : '#0a0e1a'
+    ctx.fillStyle = themeName === 'coastal' ? '#EBF8FB' : themeName === 'light' ? '#f8fafc' : '#0a0e1a'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
 
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })

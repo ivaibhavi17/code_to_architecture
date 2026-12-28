@@ -127,7 +127,7 @@ export default function MlInsightsView({ result, onFocusNodes, onOpenFile }) {
                 <span style={{ color: '#2dd4bf', fontFamily: 'JetBrains Mono, monospace' }}>{t.confidence}%</span>
               </div>
               <div style={{ height: 5, borderRadius: 3, background: 'var(--border)', margin: '7px 0 6px', overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${Math.min(100, t.confidence * 2.2)}%`, background: 'linear-gradient(90deg, #14b8a6, #38bdf8)', borderRadius: 3 }} />
+                <div style={{ height: '100%', width: `${Math.min(100, t.confidence * 2.2)}%`, background: '#4BA3BA', borderRadius: 3 }} />
               </div>
               <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace' }}>
                 {t.matched.join(', ')}
@@ -161,7 +161,7 @@ export default function MlInsightsView({ result, onFocusNodes, onOpenFile }) {
                   </span>
                 </div>
                 <div style={{ height: 6, borderRadius: 3, background: 'var(--border)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${pr.normalized}%`, background: 'linear-gradient(90deg, #3b82f6, #8b5cf6)', borderRadius: 3 }} />
+                  <div style={{ height: '100%', width: `${pr.normalized}%`, background: idx === 0 ? '#EC6E3A' : '#4BA3BA', borderRadius: 3 }} />
                 </div>
               </div>
             ))}

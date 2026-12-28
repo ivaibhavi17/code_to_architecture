@@ -3,16 +3,16 @@
 // UML/SVG generator, Mermaid exporter & interviewer walkthrough engine.
 
 const LAYER_META = {
-  entry:    { label: 'Entry Point', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)',  order: 0 },
-  frontend: { label: 'UI / Page',   color: '#60a5fa', bg: 'rgba(96,165,250,0.14)',  order: 1 },
-  hook:     { label: 'Hook / State',color: '#a78bfa', bg: 'rgba(167,139,250,0.14)', order: 2 },
-  api:      { label: 'API / Route', color: '#c084fc', bg: 'rgba(192,132,252,0.14)', order: 3 },
-  service:  { label: 'Service',     color: '#34d399', bg: 'rgba(52,211,153,0.14)',  order: 4 },
-  db:       { label: 'Model / DB',  color: '#2dd4bf', bg: 'rgba(45,212,191,0.14)',  order: 5 },
-  util:     { label: 'Util / Core', color: '#fbbf24', bg: 'rgba(251,191,36,0.14)',  order: 6 },
-  config:   { label: 'Config',      color: '#94a3b8', bg: 'rgba(148,163,184,0.14)', order: 7 },
-  external: { label: 'External',    color: '#fb7185', bg: 'rgba(251,113,133,0.12)', order: 8 },
-  other:    { label: 'Module',      color: '#818cf8', bg: 'rgba(129,140,248,0.14)', order: 6 },
+  entry:    { label: 'Entry Point', color: '#0C2340', bg: 'rgba(12,35,64,0.1)',    order: 0 },
+  frontend: { label: 'UI / Page',   color: '#2B7D94', bg: 'rgba(75,163,186,0.16)', order: 1 },
+  hook:     { label: 'Hook / State',color: '#4BA3BA', bg: 'rgba(140,232,242,0.32)',order: 2 },
+  api:      { label: 'API / Route', color: '#EC6E3A', bg: 'rgba(236,110,58,0.14)', order: 3 },
+  service:  { label: 'Service',     color: '#1D8A70', bg: 'rgba(29,138,112,0.14)', order: 4 },
+  db:       { label: 'Model / DB',  color: '#0E5A6D', bg: 'rgba(14,90,109,0.14)',  order: 5 },
+  util:     { label: 'Util / Core', color: '#C97A18', bg: 'rgba(201,122,24,0.14)', order: 6 },
+  config:   { label: 'Config',      color: '#587590', bg: 'rgba(88,117,144,0.14)', order: 7 },
+  external: { label: 'External',    color: '#C8453B', bg: 'rgba(200,69,59,0.12)',  order: 8 },
+  other:    { label: 'Module',      color: '#3A6B82', bg: 'rgba(58,107,130,0.14)', order: 6 },
 }
 
 export { LAYER_META }
@@ -28,6 +28,11 @@ const EXT_LANG = {
 }
 
 export const THEME_PALETTES = {
+  coastal: {
+    bg: '#EBF8FB', panel: '#FFFFFF', border: '#BDD8E2', text: '#0C2340',
+    muted: '#587590', primary: '#2B7D94', accent: '#EC6E3A', line: '#4BA3BA',
+    teal: '#1D8A70', amber: '#EC6E3A', green: '#1D8A70', rose: '#C8453B',
+  },
   indigo: {
     bg: '#0a0e1a', panel: '#111827', border: '#1e293b', text: '#e2e8f0',
     muted: '#94a3b8', primary: '#60a5fa', accent: '#a78bfa', line: '#475569',

@@ -1,6 +1,7 @@
 // src/pages/Login.jsx
+// Crisp split-panel authentication screen matching the Navy / Coral / Teal / Aqua / Mist aesthetic.
 import { useState } from 'react'
-import { Network, Eye, EyeOff, ArrowRight, ShieldCheck, Sparkles, Lock } from 'lucide-react'
+import { Eye, EyeOff, ArrowRight } from 'lucide-react'
 import { signupAccount, loginAccount, loginDemoAccount } from '../utils/authService'
 
 export default function Login({ onLoginSuccess, notice = '' }) {
@@ -23,15 +24,15 @@ export default function Login({ onLoginSuccess, notice = '' }) {
   }
 
   const strength = calculateStrength(password)
-  const strengthColors = ['#ef4444', '#f59e0b', '#f59e0b', '#10b981', '#10b981']
-  const strengthLabels = ['Too Weak', 'Weak', 'Fair', 'Good', 'Strong']
+  const strengthColors = ['#C8453B', '#EC6E3A', '#4BA3BA', '#1D8A70', '#0C2340']
+  const strengthLabels = ['Too short', 'Weak', 'Fair', 'Good', 'Strong']
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
 
     if (mode === 'signup' && strength < 3) {
-      setError('Use at least 8 characters with uppercase/number/special character for a strong password.')
+      setError('Use at least 8 characters with uppercase, a number, or a symbol.')
       return
     }
 
@@ -61,69 +62,86 @@ export default function Login({ onLoginSuccess, notice = '' }) {
 
   return (
     <div style={{
+      maxWidth: 880,
+      margin: '24px auto',
+      borderRadius: 14,
+      border: '1.5px solid #0C2340',
+      boxShadow: '6px 6px 0 #0C2340',
+      overflow: 'hidden',
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))',
-      gap: 28,
-      maxWidth: 860,
-      margin: '20px auto',
-      alignItems: 'center',
-      padding: '8px 0',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+      background: 'var(--bg-card)',
     }}>
-      {/* Left Security Overview Panel */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <span className="badge badge-green" style={{ alignSelf: 'flex-start' }}>
-          <ShieldCheck size={12} /> Enterprise-Style Auth Security
-        </span>
-        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 800, lineHeight: 1.15, color: 'var(--text-primary)' }}>
-          Secure access to your architecture workspace
-        </h1>
-        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-          Create your own account or try the instant Reviewer Demo. Passwords are <strong>never stored in plain text</strong> — dual-mode authentication automatically uses your backend when online or Web Crypto when deployed statically.
-        </p>
+      {/* Left Midnight Navy Editorial Panel */}
+      <div style={{
+        background: '#0C2340',
+        color: '#E4F4F8',
+        padding: '36px 32px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: 28,
+        position: 'relative',
+      }}>
+        <div>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 24 }}>
+            <span style={{ width: 22, height: 6, borderRadius: 3, background: '#EC6E3A' }} />
+            <span style={{ width: 14, height: 6, borderRadius: 3, background: '#4BA3BA' }} />
+            <span style={{ width: 10, height: 6, borderRadius: 3, background: '#8CE8F2' }} />
+          </div>
+          <h1 className="font-display" style={{ margin: 0, fontSize: 28, fontWeight: 700, lineHeight: 1.15, color: '#FFFFFF' }}>
+            Sign in to map your next codebase.
+          </h1>
+          <p style={{ margin: '12px 0 0', fontSize: 13.5, color: '#B4D6E1', lineHeight: 1.6 }}>
+            Keep your recent graphs, export specs, and switch seamlessly between local backend auth or static browser sessions.
+          </p>
+        </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
-          {[
-            { title: 'Salted Password Hashing', desc: 'bcrypt on Express backend · PBKDF2-SHA256 (100,000 rounds) on static deploy' },
-            { title: 'Signed Expiring Tokens', desc: 'JWT (server) or HMAC-SHA256 signed session tokens with auto-expiration' },
-            { title: 'Brute-Force Protection', desc: '5 failed attempts trigger automatic 60-second lockout' },
-          ].map(item => (
-            <div key={item.title} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-              <Lock size={14} style={{ color: '#60a5fa', marginTop: 3, flexShrink: 0 }} />
-              <div>
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>{item.title}</div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{item.desc}</div>
-              </div>
-            </div>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 12.5, color: '#D2E7EE' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#EC6E3A', flexShrink: 0 }} />
+            Salted hashing (bcrypt on server · PBKDF2-SHA256 static)
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#4BA3BA', flexShrink: 0 }} />
+            Expiring signed session tokens &amp; rate-limited logins
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#8CE8F2', flexShrink: 0 }} />
+            One-click demo access if you are reviewing the project
+          </div>
         </div>
       </div>
 
-      {/* Right Auth Form Card */}
-      <form onSubmit={handleSubmit} className="card" style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ textAlign: 'center', marginBottom: 4 }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 13, margin: '0 auto 10px',
-            background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <Network size={21} color="#fff" />
-          </div>
-          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--text-primary)' }}>
-            {mode === 'login' ? 'Sign In to CodeGraph' : 'Create Your Account'}
+      {/* Right Crisp White Form Panel */}
+      <form onSubmit={handleSubmit} style={{
+        padding: '34px 32px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 14,
+        background: 'var(--bg-card)',
+      }}>
+        <div>
+          <h2 className="font-display" style={{ margin: 0, fontSize: 21, fontWeight: 700, color: 'var(--text-primary)' }}>
+            {mode === 'login' ? 'Welcome back' : 'Create account'}
           </h2>
-          {notice && (
-            <p style={{ margin: '6px 0 0', fontSize: 11.5, color: '#60a5fa' }}>{notice}</p>
+          {notice ? (
+            <p style={{ margin: '6px 0 0', fontSize: 12, color: '#2B7D94', fontWeight: 500 }}>{notice}</p>
+          ) : (
+            <p style={{ margin: '5px 0 0', fontSize: 12.5, color: 'var(--text-muted)' }}>
+              {mode === 'login' ? 'Enter your username or email to continue.' : 'Set up your CodeGraph account in seconds.'}
+            </p>
           )}
         </div>
 
         <div>
-          <label style={labelStyle}>{mode === 'login' ? 'Username or Email' : 'Username'}</label>
+          <label style={labelStyle}>{mode === 'login' ? 'Username or email' : 'Username'}</label>
           <input
             className="input-field"
             type="text"
             value={username}
             onChange={e => setUsername(e.target.value)}
-            placeholder={mode === 'login' ? 'vaibhavi or email@domain.com' : 'e.g. vaibhavi'}
+            placeholder={mode === 'login' ? 'vaibhavi or you@domain.com' : 'e.g. vaibhavi'}
             autoComplete="username"
             required
           />
@@ -151,7 +169,7 @@ export default function Login({ onLoginSuccess, notice = '' }) {
               type={showPassword ? 'text' : 'password'}
               value={password}
               onChange={e => setPassword(e.target.value)}
-              placeholder="Min 8 characters"
+              placeholder="At least 8 characters"
               style={{ paddingRight: 38 }}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               required
@@ -160,6 +178,7 @@ export default function Login({ onLoginSuccess, notice = '' }) {
               type="button"
               onClick={() => setShowPassword(v => !v)}
               className="icon-btn"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
               style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}
             >
               {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -171,13 +190,14 @@ export default function Login({ onLoginSuccess, notice = '' }) {
               <div style={{ display: 'flex', gap: 4, height: 4, marginBottom: 4 }}>
                 {[1, 2, 3, 4].map(level => (
                   <div key={level} style={{
-                    flex: 1, borderRadius: 2,
+                    flex: 1,
+                    borderRadius: 2,
                     background: strength >= level ? strengthColors[strength] : 'var(--border)',
                   }} />
                 ))}
               </div>
               <span style={{ fontSize: 11, color: strengthColors[strength], fontWeight: 600 }}>
-                Strength: {strengthLabels[strength]}
+                {strengthLabels[strength]}
               </span>
             </div>
           )}
@@ -188,23 +208,27 @@ export default function Login({ onLoginSuccess, notice = '' }) {
             type="checkbox"
             checked={remember}
             onChange={e => setRemember(e.target.checked)}
-            style={{ accentColor: '#3b82f6' }}
+            style={{ accentColor: '#EC6E3A' }}
           />
           Keep me signed in for 7 days
         </label>
 
         {error && (
           <div style={{
-            padding: '8px 10px', borderRadius: 8,
-            background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)',
-            fontSize: 12, color: '#fca5a5', lineHeight: 1.4,
+            padding: '8px 10px',
+            borderRadius: 7,
+            background: 'rgba(200,69,59,0.1)',
+            border: '1px solid rgba(200,69,59,0.35)',
+            fontSize: 12,
+            color: '#A93228',
+            lineHeight: 1.4,
           }}>
             {error}
           </div>
         )}
 
-        <button type="submit" disabled={submitting} className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
-          {submitting ? 'Authenticating…' : mode === 'login' ? 'Sign In Securely' : 'Create Secure Account'}
+        <button type="submit" disabled={submitting} className="btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 2 }}>
+          {submitting ? 'Signing in…' : mode === 'login' ? 'Sign in' : 'Create account'}
           <ArrowRight size={14} />
         </button>
 
@@ -221,17 +245,17 @@ export default function Login({ onLoginSuccess, notice = '' }) {
           className="btn-ghost"
           style={{ width: '100%', justifyContent: 'center' }}
         >
-          <Sparkles size={14} style={{ color: '#a78bfa' }} /> Try Instant Reviewer Demo
+          Continue with demo account
         </button>
 
-        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-          {mode === 'login' ? "New here? " : 'Already have an account? '}
+        <p style={{ textAlign: 'center', fontSize: 12.5, color: 'var(--text-muted)', margin: '2px 0 0' }}>
+          {mode === 'login' ? 'Need an account? ' : 'Already have an account? '}
           <button
             type="button"
             onClick={() => { setMode(m => m === 'login' ? 'signup' : 'login'); setError('') }}
-            style={{ background: 'none', border: 'none', color: 'var(--accent-blue)', cursor: 'pointer', padding: 0, fontSize: 12, fontWeight: 700 }}
+            style={{ background: 'none', border: 'none', color: '#EC6E3A', cursor: 'pointer', padding: 0, fontSize: 12.5, fontWeight: 700 }}
           >
-            {mode === 'login' ? 'Create Account' : 'Sign In'}
+            {mode === 'login' ? 'Sign up' : 'Sign in'}
           </button>
         </p>
       </form>
@@ -241,10 +265,8 @@ export default function Login({ onLoginSuccess, notice = '' }) {
 
 const labelStyle = {
   display: 'block',
-  fontSize: 11,
-  fontWeight: 700,
-  color: 'var(--text-muted)',
-  marginBottom: 6,
-  textTransform: 'uppercase',
-  letterSpacing: '0.06em',
+  fontSize: 11.5,
+  fontWeight: 600,
+  color: 'var(--text-secondary)',
+  marginBottom: 5,
 }

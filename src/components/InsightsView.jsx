@@ -51,13 +51,14 @@ export default function InsightsView({ result, onFocusNodes }) {
       {walkthrough.length > 0 && (
         <div style={{
           padding: 16,
-          borderRadius: 12,
-          background: 'linear-gradient(135deg, rgba(59,130,246,0.1), rgba(139,92,246,0.1))',
-          border: '1px solid rgba(99,102,241,0.35)',
+          borderRadius: 10,
+          background: 'var(--bg-secondary)',
+          border: '1.5px solid var(--navy)',
+          borderLeft: '4px solid #EC6E3A',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Mic size={16} style={{ color: '#a78bfa' }} />
+              <Mic size={16} style={{ color: '#EC6E3A' }} />
               <div>
                 <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
                   How to Explain This Code (Interview Guide)

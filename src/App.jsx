@@ -28,16 +28,16 @@ export default function App() {
   }, [])
 
   const [themeMode, setThemeMode] = useState(
-    () => localStorage.getItem('THEME_MODE') || 'dark'
+    () => localStorage.getItem('THEME_MODE_V2') || 'light'
   )
 
   useEffect(() => {
-    if (themeMode === 'light') {
-      document.body.classList.add('light-mode')
+    if (themeMode === 'dark') {
+      document.body.classList.add('dark-mode')
     } else {
-      document.body.classList.remove('light-mode')
+      document.body.classList.remove('dark-mode')
     }
-    localStorage.setItem('THEME_MODE', themeMode)
+    localStorage.setItem('THEME_MODE_V2', themeMode)
   }, [themeMode])
 
   function navigateTo(tab) {
