@@ -13,6 +13,8 @@ export default defineConfig({
     },
   },
   build: {
+    // Bundle all CSS into the main stylesheet so lazy routes never fail with "Unable to preload CSS"
+    cssCodeSplit: false,
     rollupOptions: {
       output: {
         manualChunks: {
