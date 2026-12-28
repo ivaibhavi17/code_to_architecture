@@ -58,13 +58,19 @@ app.get('/api/health', (req, res) => {
 
 // Serve built Vite frontend in production (single-server / Docker deploy)
 const distDir = path.resolve(__dirname, '../dist');
-if (fs.existsSync(distDir)) {
+if (!process.env.VERCEL && fs.existsSync(distDir)) {
   app.use(express.static(distDir));
   app.get(/^(?!\/api).*/, (req, res) => {
     res.sendFile(path.join(distDir, 'index.html'));
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`CodeGraph Studio Server running on http://localhost:${PORT}`);
-});
+// Export Express app for Vercel Serverless / Express runtime;
+// only bind a port when executed directly.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`CodeGraph Studio Server running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
